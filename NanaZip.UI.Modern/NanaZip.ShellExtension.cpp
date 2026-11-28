@@ -1111,12 +1111,6 @@ namespace NanaZip::ShellExtension
     struct QuickCommandFactory : public winrt::implements<
         QuickCommandFactory, IClassFactory>
     {
-        DWORD m_CommandID;
-
-        QuickCommandFactory(DWORD CommandID) : m_CommandID(CommandID)
-        {
-        }
-
         HRESULT STDMETHODCALLTYPE CreateInstance(
             _In_opt_ IUnknown* pUnkOuter,
             _In_ REFIID riid,
@@ -1129,16 +1123,7 @@ namespace NanaZip::ShellExtension
                 LoadLangOneTime();
 
                 UString TranslatedString;
-                DWORD ResourceID = this->m_CommandID ==
-                    CommandID::ExtractHereSmart
-                    ? IDS_CONTEXT_EXTRACT_HERE_SMART
-                    : IDS_CONTEXT_COMPRESS_TO;
-                LangString(ResourceID, TranslatedString);
-
-                if (this->m_CommandID == CommandID::CompressToZip)
-                {
-                    TranslatedString = MyFormatNew(TranslatedString, L"ZIP");
-                }
+                LangString(IDS_CONTEXT_EXTRACT_HERE_SMART, TranslatedString);
 
                 std::wstring Title(
                     TranslatedString.Ptr(),
@@ -1149,7 +1134,7 @@ namespace NanaZip::ShellExtension
 
                 return winrt::make<ExplorerCommandBase>(
                     Title,
-                    this->m_CommandID,
+                    CommandID::ExtractHereSmart,
                     ContextMenuInfo.ElimDup,
                     ContextMenuInfo.WriteZone)->QueryInterface(
                         riid,
@@ -1261,21 +1246,7 @@ EXTERN_C HRESULT STDAPICALLTYPE DllGetClassObject(
         0x1690AC7A, 0xF4E8, 0x422F,
         { 0xB9, 0x0D, 0xD5, 0x11, 0x39, 0x3E, 0xCA, 0x24 }
     };
-    const GUID CompressToZipClassId = {
-        0xD1BEB2E1, 0xC9FA, 0x4FB5,
-        { 0x87, 0xB9, 0x78, 0x25, 0x63, 0xC4, 0xA1, 0x0D }
-    };
-
-    DWORD CommandID = NanaZip::ShellExtension::CommandID::None;
-    if (rclsid == SmartExtractClassId)
-    {
-        CommandID = NanaZip::ShellExtension::CommandID::ExtractHereSmart;
-    }
-    else if (rclsid == CompressToZipClassId)
-    {
-        CommandID = NanaZip::ShellExtension::CommandID::CompressToZip;
-    }
-    else
+    if (rclsid != SmartExtractClassId)
     {
         return E_INVALIDARG;
     }
@@ -1283,7 +1254,7 @@ EXTERN_C HRESULT STDAPICALLTYPE DllGetClassObject(
     try
     {
         return winrt::make<NanaZip::ShellExtension::QuickCommandFactory>(
-            CommandID)->QueryInterface(riid, ppv);
+            )->QueryInterface(riid, ppv);
     }
     catch (...)
     {

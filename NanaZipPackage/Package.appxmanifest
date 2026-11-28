@@ -159,28 +159,20 @@
               (https://github.com/MediaArea/MediaInfo/pull/998)
             -->
             <desktop4:ItemType Type="*">
-              <desktop4:Verb Id="0000NanaZipShellExtension" Clsid="469D94E9-6AF4-4395-B396-99B1308F8CE5" />
               <desktop4:Verb Id="0001NanaZipSmartExtract" Clsid="1690AC7A-F4E8-422F-B90D-D511393ECA24" />
-              <desktop4:Verb Id="0002NanaZipCompressToZip" Clsid="D1BEB2E1-C9FA-4FB5-87B9-782563C4A10D" />
             </desktop4:ItemType>
             <desktop5:ItemType Type="Directory">
-              <desktop5:Verb Id="0000NanaZipShellExtension" Clsid="469D94E9-6AF4-4395-B396-99B1308F8CE5" />
               <desktop5:Verb Id="0001NanaZipSmartExtract" Clsid="1690AC7A-F4E8-422F-B90D-D511393ECA24" />
-              <desktop5:Verb Id="0002NanaZipCompressToZip" Clsid="D1BEB2E1-C9FA-4FB5-87B9-782563C4A10D" />
             </desktop5:ItemType>
             <desktop10:ItemType Type="Drive">
-              <desktop10:Verb Id="0000NanaZipShellExtension" Clsid="469D94E9-6AF4-4395-B396-99B1308F8CE5" />
               <desktop10:Verb Id="0001NanaZipSmartExtract" Clsid="1690AC7A-F4E8-422F-B90D-D511393ECA24" />
-              <desktop10:Verb Id="0002NanaZipCompressToZip" Clsid="D1BEB2E1-C9FA-4FB5-87B9-782563C4A10D" />
             </desktop10:ItemType>
           </desktop4:FileExplorerContextMenus>
         </desktop4:Extension>
         <com:Extension Category="windows.comServer">
           <com:ComServer>
             <com:SurrogateServer DisplayName="NanaZip Shell Extension">
-              <com:Class Id="469D94E9-6AF4-4395-B396-99B1308F8CE5" Path="NanaZip.ShellExtension.dll" ThreadingModel="STA"/>
               <com:Class Id="1690AC7A-F4E8-422F-B90D-D511393ECA24" Path="NanaZip.ShellExtension.dll" ThreadingModel="STA"/>
-              <com:Class Id="D1BEB2E1-C9FA-4FB5-87B9-782563C4A10D" Path="NanaZip.ShellExtension.dll" ThreadingModel="STA"/>
             </com:SurrogateServer>
           </com:ComServer>
         </com:Extension>
