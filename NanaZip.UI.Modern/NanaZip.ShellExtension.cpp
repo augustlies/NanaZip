@@ -284,9 +284,54 @@ namespace NanaZip::ShellExtension
             _In_ BOOL fOkToBeSlow,
             _Out_ EXPCMDSTATE* pCmdState)
         {
-            UNREFERENCED_PARAMETER(psiItemArray);
             UNREFERENCED_PARAMETER(fOkToBeSlow);
+
             *pCmdState = ECS_ENABLED;
+            if (this->m_CommandID == CommandID::ExtractHereSmart)
+            {
+                *pCmdState = ECS_DISABLED;
+                if (!psiItemArray)
+                {
+                    return S_OK;
+                }
+
+                DWORD Count = 0;
+                if (FAILED(psiItemArray->GetCount(&Count)))
+                {
+                    return S_OK;
+                }
+
+                for (DWORD i = 0; i < Count; ++i)
+                {
+                    winrt::com_ptr<IShellItem> Item;
+                    if (FAILED(psiItemArray->GetItemAt(i, Item.put())))
+                    {
+                        continue;
+                    }
+
+                    LPWSTR DisplayName = nullptr;
+                    if (FAILED(Item->GetDisplayName(
+                        SIGDN_FILESYSPATH,
+                        &DisplayName)))
+                    {
+                        continue;
+                    }
+
+                    DWORD FileAttributes = ::GetFileAttributesW(DisplayName);
+                    bool IsArchive =
+                        FileAttributes != INVALID_FILE_ATTRIBUTES &&
+                        !(FileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
+                        DoNeedExtract(::PathFindFileNameW(DisplayName));
+                    ::CoTaskMemFree(DisplayName);
+
+                    if (IsArchive)
+                    {
+                        *pCmdState = ECS_ENABLED;
+                        break;
+                    }
+                }
+            }
+
             return S_OK;
         }
 
@@ -1063,6 +1108,75 @@ namespace NanaZip::ShellExtension
 #pragma endregion
     };
 
+    struct QuickCommandFactory : public winrt::implements<
+        QuickCommandFactory, IClassFactory>
+    {
+        DWORD m_CommandID;
+
+        QuickCommandFactory(DWORD CommandID) : m_CommandID(CommandID)
+        {
+        }
+
+        HRESULT STDMETHODCALLTYPE CreateInstance(
+            _In_opt_ IUnknown* pUnkOuter,
+            _In_ REFIID riid,
+            _COM_Outptr_ void** ppvObject) noexcept override
+        {
+            UNREFERENCED_PARAMETER(pUnkOuter);
+
+            try
+            {
+                LoadLangOneTime();
+
+                UString TranslatedString;
+                DWORD ResourceID = this->m_CommandID ==
+                    CommandID::ExtractHereSmart
+                    ? IDS_CONTEXT_EXTRACT_HERE_SMART
+                    : IDS_CONTEXT_COMPRESS_TO;
+                LangString(ResourceID, TranslatedString);
+
+                if (this->m_CommandID == CommandID::CompressToZip)
+                {
+                    TranslatedString = MyFormatNew(TranslatedString, L"ZIP");
+                }
+
+                std::wstring Title(
+                    TranslatedString.Ptr(),
+                    TranslatedString.Len());
+
+                CContextMenuInfo ContextMenuInfo;
+                ContextMenuInfo.Load();
+
+                return winrt::make<ExplorerCommandBase>(
+                    Title,
+                    this->m_CommandID,
+                    ContextMenuInfo.ElimDup,
+                    ContextMenuInfo.WriteZone)->QueryInterface(
+                        riid,
+                        ppvObject);
+            }
+            catch (...)
+            {
+                return winrt::to_hresult();
+            }
+        }
+
+        HRESULT STDMETHODCALLTYPE LockServer(
+            _In_ BOOL fLock) noexcept override
+        {
+            if (fLock)
+            {
+                ++winrt::get_module_lock();
+            }
+            else
+            {
+                --winrt::get_module_lock();
+            }
+
+            return S_OK;
+        }
+    };
+
     struct DECLSPEC_UUID("469D94E9-6AF4-4395-B396-99B1308F8CE5")
         ClassFactory : public winrt::implements<
         ClassFactory, IClassFactory>
@@ -1130,15 +1244,46 @@ EXTERN_C HRESULT STDAPICALLTYPE DllGetClassObject(
         return E_NOINTERFACE;
     }
 
-    if (rclsid != __uuidof(NanaZip::ShellExtension::ClassFactory))
+    if (rclsid == __uuidof(NanaZip::ShellExtension::ClassFactory))
+    {
+        try
+        {
+            return winrt::make<NanaZip::ShellExtension::ClassFactory>(
+                )->QueryInterface(riid, ppv);
+        }
+        catch (...)
+        {
+            return winrt::to_hresult();
+        }
+    }
+
+    const GUID SmartExtractClassId = {
+        0x1690AC7A, 0xF4E8, 0x422F,
+        { 0xB9, 0x0D, 0xD5, 0x11, 0x39, 0x3E, 0xCA, 0x24 }
+    };
+    const GUID CompressToZipClassId = {
+        0xD1BEB2E1, 0xC9FA, 0x4FB5,
+        { 0x87, 0xB9, 0x78, 0x25, 0x63, 0xC4, 0xA1, 0x0D }
+    };
+
+    DWORD CommandID = NanaZip::ShellExtension::CommandID::None;
+    if (rclsid == SmartExtractClassId)
+    {
+        CommandID = NanaZip::ShellExtension::CommandID::ExtractHereSmart;
+    }
+    else if (rclsid == CompressToZipClassId)
+    {
+        CommandID = NanaZip::ShellExtension::CommandID::CompressToZip;
+    }
+    else
     {
         return E_INVALIDARG;
     }
 
     try
     {
-        return winrt::make<NanaZip::ShellExtension::ClassFactory>(
-            )->QueryInterface(riid, ppv);
+        return winrt::make<NanaZip::ShellExtension::QuickCommandFactory>(
+            CommandID)->QueryInterface(riid, ppv);
     }
     catch (...)
     {
