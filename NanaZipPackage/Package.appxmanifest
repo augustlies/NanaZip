@@ -158,6 +158,7 @@
               Use a low name prefix to work around our shell menu not appearing in the classic context menu.
               (https://github.com/MediaArea/MediaInfo/pull/998)
             -->
+            <!-- Keep this as the sole registered verb for direct Explorer access. -->
             <desktop4:ItemType Type="*">
               <desktop4:Verb Id="0001NanaZipSmartExtract" Clsid="1690AC7A-F4E8-422F-B90D-D511393ECA24" />
             </desktop4:ItemType>
